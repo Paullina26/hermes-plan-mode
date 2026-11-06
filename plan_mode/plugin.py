@@ -26,8 +26,9 @@ import uuid
 
 from .approval import (
     DecisionLedger, approval_text, clarify_answer, edit_review_text, gate_bypassed,
-    is_human_approval, make_rule_key, plan_digest, _title, _unfenced,
+    is_human_approval, is_typed_approval, make_rule_key, plan_digest, _title, _unfenced,
 )
+from .texts import text
 from .render import (
     AGENT_HINT, AGENT_HINT_BRIDGE, BLOCKED_TOOL_MESSAGE, BRIDGE_TODO, BUILTIN_OVERRIDE, LEAN_EXECUTION, LOCAL_PLATFORMS,
     BRIEF_FINAL, EDIT_BATCH, EXEC_SKILL_GUARD_MESSAGE, SKILL_EXECUTION, executing_pointer, light_note,
@@ -1148,18 +1149,17 @@ class PlanModePlugin:
             submission["status"] = "awaiting"
             if card or gate_bypassed(entry):
                 nonce = secrets.token_hex(4)
-                approve, keep = f"Approve plan rev {revision}", "Keep planning"
+                approve, keep = text("approve_rev", revision=revision), text("keep")
                 choices = [approve, keep]
-                question = (f"Approve plan rev {revision} ({os.path.basename(path)}) and start implementing it? "
-                            f"[plan-mode {nonce}]")
+                question = text("question_full", revision=revision, name=os.path.basename(path), nonce=nonce)
                 if card:
-                    approve = "Approve, auto-accept edits"
+                    approve = text("approve_auto")
                     choices = [approve, keep]
                     if self._card_path(storage_key) and _edit_review_available():
-                        choices.insert(1, "Approve, review each file edit")
+                        choices.insert(1, text("approve_review"))
                     summary = submission.get("change_summary", "")
-                    question = (f"Approve plan rev {revision} ({os.path.basename(path)})? "
-                                f"{summary + '. ' if summary else ''}Full plan: /planmode show [plan-mode {nonce}]")
+                    question = text("question_card", revision=revision, name=os.path.basename(path),
+                                    summary=summary + ". " if summary else "", nonce=nonce)
                 submission["clarify"] = {
                     "nonce": nonce, "question": question, "choices": choices,
                     "tool_call_id": "", "activation_id": state.get("activation_id"),
@@ -2292,7 +2292,7 @@ class PlanModePlugin:
                         return
                     answer_label = answer.removesuffix(" (Recommended)")
                     review_choice = (clarify["choices"][1] if card and len(clarify["choices"]) == 3 else None)
-                    if answer_label == clarify["choices"][0] or (review_choice is not None and answer_label == review_choice):
+                    if answer_label == clarify["choices"][0] or (review_choice is not None and answer_label == review_choice) or is_typed_approval(answer_label):
                         if (not state.get("active") or submission.get("status") != "awaiting"
                                 or not clarify.get("activation_id")
                                 or state.get("activation_id") != clarify["activation_id"]):

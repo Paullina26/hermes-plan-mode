@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import threading
+import unicodedata
 import uuid
 
 
@@ -435,3 +436,15 @@ def is_human_approval(entry, tool_call_id) -> bool:
         and (not entry.get("tool_call_id") or not tool_call_id
              or entry["tool_call_id"] == tool_call_id)
     )
+
+
+_TYPED_APPROVALS = {"zatwierdzam", "akceptuje", "dzialaj", "robimy", "zatwierdz"}
+
+
+def is_typed_approval(answer) -> bool:
+    """A bare typed approval word (Polish), accent- and case-insensitive."""
+    if not isinstance(answer, str):
+        return False
+    word = answer.strip().rstrip(".! ").casefold().replace("ł", "l")
+    word = "".join(c for c in unicodedata.normalize("NFKD", word) if not unicodedata.combining(c))
+    return word in _TYPED_APPROVALS
