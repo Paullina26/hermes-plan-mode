@@ -1,3 +1,5 @@
+Instrukcja wdrożenia po polsku: [WDROZENIE.md](WDROZENIE.md) (instalacja, konfiguracja, test „działa”, typowe awarie).
+
 # Hermes Plan Mode
 
 ![Hermes Plan Mode](docs/media/banner.png)
